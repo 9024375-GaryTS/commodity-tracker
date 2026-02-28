@@ -209,6 +209,7 @@ def _parse_sections(soup: BeautifulSoup, quotation_date: str) -> list[dict]:
         for row in tbody.find_all("tr"):
             rec = _parse_te_row(row, quotation_date)
             if rec:
+                rec["section"] = section_name   # ← 標記分類供 email 分組使用
                 records.append(rec)
 
         added = len(records) - before
@@ -351,34 +352,71 @@ def send_notification(subject: str, body_html: str) -> None:
 
 
 def _build_email_html(
-    record_count: int,
-    sheet_url: str,
+    records: list[dict],
     success: bool,
     error_msg: str = "",
 ) -> tuple[str, str]:
     """Return (subject, html_body) for success or failure emails."""
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now          = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    record_count = len(records)
 
     if success:
         subject = f"✅ [Commodity Tracker] {now[:10]} — {record_count} records updated"
+
+        # ── Build per-section data rows ──────────────────────────────────────
+        metals_rows     = [r for r in records if r.get("section") == "Metals"]
+        industrial_rows = [r for r in records if r.get("section") == "Industrial"]
+        # If section key not stored, show all in one table
+        if not metals_rows and not industrial_rows:
+            metals_rows     = records
+            industrial_rows = []
+
+        def _table_rows(rows: list[dict]) -> str:
+            if not rows:
+                return ""
+            html = ""
+            for i, r in enumerate(rows):
+                bg = "#f9f9f9" if i % 2 == 0 else "#ffffff"
+                html += (
+                    f'<tr style="background:{bg};">'
+                    f'<td style="padding:5px 10px;border:1px solid #ddd;">{r["material_name"]}</td>'
+                    f'<td style="padding:5px 10px;border:1px solid #ddd;text-align:right;">{r["price"]}</td>'
+                    f'<td style="padding:5px 10px;border:1px solid #ddd;">{r["unit"]}</td>'
+                    f'<td style="padding:5px 10px;border:1px solid #ddd;color:#888;font-size:11px;">{r["quotation_date"]}</td>'
+                    f'</tr>\n'
+                )
+            return html
+
+        def _section_block(title: str, rows: list[dict]) -> str:
+            if not rows:
+                return ""
+            return f"""
+<h3 style="margin:20px 0 6px;color:#1565c0;">{title}</h3>
+<table style="border-collapse:collapse;width:100%;font-size:13px;">
+  <thead>
+    <tr style="background:#1565c0;color:#fff;">
+      <th style="padding:6px 10px;text-align:left;">Material</th>
+      <th style="padding:6px 10px;text-align:right;">Price</th>
+      <th style="padding:6px 10px;text-align:left;">Unit</th>
+      <th style="padding:6px 10px;text-align:left;">Quotation Date</th>
+    </tr>
+  </thead>
+  <tbody>
+{_table_rows(rows)}  </tbody>
+</table>"""
+
         body = f"""
-<html><body style="font-family:Arial,sans-serif;color:#333;">
-<h2 style="color:#2e7d32;">✅ Commodity Tracker — Daily Update Success</h2>
-<table style="border-collapse:collapse;width:400px;">
-  <tr><td style="padding:4px 8px;"><b>Date</b></td><td>{now}</td></tr>
-  <tr><td style="padding:4px 8px;"><b>Records Appended</b></td><td>{record_count}</td></tr>
-  <tr><td style="padding:4px 8px;"><b>Categories</b></td><td>Metals, Industrial</td></tr>
-  <tr><td style="padding:4px 8px;"><b>Source</b></td><td>tradingeconomics.com</td></tr>
-</table>
-<p style="margin-top:16px;">
-  <a href="{sheet_url}"
-     style="background:#1a73e8;color:#fff;padding:8px 16px;border-radius:4px;text-decoration:none;">
-    View Google Sheet
-  </a>
+<html><body style="font-family:Arial,sans-serif;color:#333;max-width:720px;">
+<h2 style="color:#2e7d32;margin-bottom:4px;">✅ Commodity Tracker — Daily Update</h2>
+<p style="margin:0;color:#555;font-size:13px;">
+  抓取時間：{now} &nbsp;|&nbsp; 共 {record_count} 筆 &nbsp;|&nbsp; 來源：tradingeconomics.com
 </p>
+{_section_block("🔩 Metals", metals_rows)}
+{_section_block("🏭 Industrial", industrial_rows)}
 <hr style="margin-top:32px;border:none;border-top:1px solid #ddd;">
-<p style="font-size:11px;color:#888;">Automated by Commodity Tracker — Windows Task Scheduler</p>
+<p style="font-size:11px;color:#aaa;">Automated by Commodity Tracker — Windows Task Scheduler</p>
 </body></html>"""
+
     else:
         subject = f"❌ [Commodity Tracker] {now[:10]} — ERROR"
         body = f"""
@@ -419,7 +457,7 @@ def main() -> int:
         sheet_url = update_google_sheet(records)
 
         # 3️⃣  Success email
-        subject, body = _build_email_html(record_count, sheet_url, success=True)
+        subject, body = _build_email_html(records, success=True)
         send_notification(subject, body)
 
         log.info(f"✅ All done — {record_count} records written to Google Sheet.")
@@ -430,7 +468,7 @@ def main() -> int:
         log.error(f"Fatal error: {error_msg}", exc_info=True)
 
         # Error email
-        subject, body = _build_email_html(0, sheet_url, success=False, error_msg=error_msg)
+        subject, body = _build_email_html([], success=False, error_msg=error_msg)
         send_notification(subject, body)
         return 1
 
