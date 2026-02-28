@@ -1,0 +1,14 @@
+{
+  "_comment": "複製此檔為 config.json 並填入實際值，請勿將 config.json 上傳至版控",
+
+  "spreadsheet_name": "Commodity Tracker",
+  "sheet_name": "materials",
+  "service_account_file": "credentials.json",
+
+  "notification_email": "recipient@example.com",
+
+  "smtp_email": "YOUR_GMAIL@gmail.com",
+  "smtp_password": "YOUR_16_CHAR_APP_PASSWORD",
+
+  "debug_mode": false
+}

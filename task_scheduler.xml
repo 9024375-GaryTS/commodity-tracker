@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-16"?>
+<!--
+  Commodity Tracker — Windows Task Scheduler 匯入檔
+  =====================================================
+  使用方式：
+    1. 用記事本開啟此檔，將 <WorkingDirectory> 與 <Arguments> 中的路徑
+       改為你實際放置 commodity_tracker 資料夾的完整路徑。
+    2. 開啟「工作排程器」> 動作 > 匯入工作…> 選擇此 XML 檔。
+    3. 確認設定後儲存。
+  =====================================================
+-->
+<Task version="1.4"
+      xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+
+  <RegistrationInfo>
+    <Description>每日 00:00 抓取 tradingeconomics.com Metals/Industrial 資料並寫入 Google Sheets</Description>
+    <Author>GY</Author>
+    <Date>2026-02-28T00:00:00</Date>
+  </RegistrationInfo>
+
+  <!-- ── 觸發條件：每日 00:00 ─────────────────────────────── -->
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>2026-03-01T00:00:00</StartBoundary>
+      <Enabled>true</Enabled>
+      <ScheduleByDay>
+        <DaysInterval>1</DaysInterval>
+      </ScheduleByDay>
+    </CalendarTrigger>
+  </Triggers>
+
+  <!-- ── 主體：執行 run.bat ──────────────────────────────── -->
+  <Actions Context="Author">
+    <Exec>
+      <!--
+        ★ 請修改以下兩行為你的實際路徑 ★
+        例如：C:\Projects\commodity_tracker\run.bat
+      -->
+      <Command>C:\YOUR_PATH\commodity_tracker\run.bat</Command>
+      <WorkingDirectory>C:\YOUR_PATH\commodity_tracker</WorkingDirectory>
+    </Exec>
+  </Actions>
+
+  <!-- ── 主體設定 ─────────────────────────────────────────── -->
+  <Principals>
+    <Principal id="Author">
+      <!-- INTERACTIVE_TOKEN = 以目前登入使用者執行 -->
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+
+  <!-- ── 排程設定 ─────────────────────────────────────────── -->
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <!-- 若電腦在排程時間關機，開機後補執行 -->
+    <RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT1H</ExecutionTimeLimit>
+    <!-- 最多執行 1 小時後強制終止 -->
+  </Settings>
+
+</Task>

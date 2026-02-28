@@ -1,0 +1,29 @@
+# ── 機敏憑證（絕對不能上傳）─────────────────────────────────
+credentials.json
+config.json
+
+# ── 執行期產生的暫存 / 日誌 ─────────────────────────────────
+*.log
+debug_page.html
+error_page.html
+
+# ── Python 快取 ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+build/
+dist/
+wheels/
+*.egg-info
+.mypy_cache/
+
+# ── 虛擬環境 ────────────────────────────────────────────────
+.venv/
+.venv
+venv/
+env/
+
+# ── OS 垃圾檔 ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
